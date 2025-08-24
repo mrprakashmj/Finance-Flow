@@ -1,8 +1,21 @@
+
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { db } from '@/lib/firebase';
+import { 
+  collection, 
+  addDoc, 
+  deleteDoc, 
+  doc, 
+  getDocs,
+  updateDoc,
+  query,
+  where,
+} from 'firebase/firestore';
 import type { Expense, Income, Budget, Goal, ExpenseCategory } from '@/lib/types';
 import { expenseCategories } from '@/lib/types';
+import { useAuth } from './AuthContext';
 
 interface AppContextType {
   expenses: Expense[];
@@ -20,78 +33,112 @@ interface AppContextType {
   totalIncome: number;
   totalExpenses: number;
   totalSavings: number;
+  loading: boolean;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-function useLocalStorage<T>(key: string, initialValue: T): [T, React.Dispatch<React.SetStateAction<T>>] {
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    if (typeof window === 'undefined') {
-      return initialValue;
-    }
+export const AppProvider = ({ children }: { children: ReactNode }) => {
+  const { user } = useAuth();
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [incomes, setIncomes] = useState<Income[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchData = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
     try {
-      const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
+      const expensesQuery = query(collection(db, 'expenses'), where('userId', '==', user.uid));
+      const expensesSnapshot = await getDocs(expensesQuery);
+      setExpenses(expensesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
+
+      const incomesQuery = query(collection(db, 'incomes'), where('userId', '==', user.uid));
+      const incomesSnapshot = await getDocs(incomesQuery);
+      setIncomes(incomesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Income)));
+
+      const budgetsQuery = query(collection(db, 'budgets'), where('userId', '==', user.uid));
+      const budgetsSnapshot = await getDocs(budgetsQuery);
+      let userBudgets = budgetsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Budget));
+
+      if (userBudgets.length === 0) {
+        // Create default budgets if none exist
+        const defaultBudgets: Omit<Budget, 'id'>[] = expenseCategories.map(cat => ({ 
+          category: cat, 
+          amount: 0,
+          userId: user.uid
+        }));
+        const budgetPromises = defaultBudgets.map(b => addDoc(collection(db, 'budgets'), b));
+        await Promise.all(budgetPromises);
+        const newBudgetsSnapshot = await getDocs(budgetsQuery);
+        userBudgets = newBudgetsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Budget));
+      }
+      setBudgets(userBudgets);
+
+
+      const goalsQuery = query(collection(db, 'goals'), where('userId', '==', user.uid));
+      const goalsSnapshot = await getDocs(goalsQuery);
+      setGoals(goalsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Goal)));
+
     } catch (error) {
-      console.error(error);
-      return initialValue;
+      console.error("Error fetching data: ", error);
+    } finally {
+      setLoading(false);
     }
-  });
+  }, [user]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(key, JSON.stringify(storedValue));
-      } catch (error) {
-        console.error(error);
-      }
-    }
-  }, [key, storedValue]);
+    fetchData();
+  }, [fetchData]);
 
-  return [storedValue, setStoredValue];
-}
 
-export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [expenses, setExpenses] = useLocalStorage<Expense[]>('expenses', []);
-  const [incomes, setIncomes] = useLocalStorage<Income[]>('incomes', []);
-  const [budgets, setBudgets] = useLocalStorage<Budget[]>('budgets', expenseCategories.map(cat => ({ id: cat, category: cat, amount: 0 })));
-  const [goals, setGoals] = useLocalStorage<Goal[]>('goals', []);
-  
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => setIsMounted(true), []);
-
-  const addExpense = (expense: Omit<Expense, 'id'>) => {
-    setExpenses(prev => [...prev, { ...expense, id: new Date().toISOString() }]);
+  const addExpense = async (expense: Omit<Expense, 'id'>) => {
+    if (!user) return;
+    const docRef = await addDoc(collection(db, 'expenses'), {...expense, userId: user.uid});
+    setExpenses(prev => [...prev, { ...expense, id: docRef.id }]);
   };
 
-  const deleteExpense = (id: string) => {
+  const deleteExpense = async (id: string) => {
+    await deleteDoc(doc(db, 'expenses', id));
     setExpenses(prev => prev.filter(expense => expense.id !== id));
   };
 
-  const addIncome = (income: Omit<Income, 'id'>) => {
-    setIncomes(prev => [...prev, { ...income, id: new Date().toISOString() }]);
+  const addIncome = async (income: Omit<Income, 'id'>) => {
+    if (!user) return;
+    const docRef = await addDoc(collection(db, 'incomes'), {...income, userId: user.uid});
+    setIncomes(prev => [...prev, { ...income, id: docRef.id }]);
   };
 
-  const deleteIncome = (id: string) => {
+  const deleteIncome = async (id: string) => {
+    await deleteDoc(doc(db, 'incomes', id));
     setIncomes(prev => prev.filter(income => income.id !== id));
   };
 
-  const setBudget = (budget: Omit<Budget, 'id'>) => {
-    setBudgets(prev => {
-        const existing = prev.find(b => b.category === budget.category);
-        if (existing) {
-            return prev.map(b => b.category === budget.category ? { ...b, amount: budget.amount } : b);
-        }
-        return [...prev, { ...budget, id: budget.category }];
-    });
+  const setBudget = async (budget: Omit<Budget, 'id'>) => {
+    if (!user) return;
+    const existingBudget = budgets.find(b => b.category === budget.category);
+    if (existingBudget) {
+      const budgetRef = doc(db, 'budgets', existingBudget.id);
+      await updateDoc(budgetRef, { amount: budget.amount });
+      setBudgets(prev => prev.map(b => b.id === existingBudget.id ? { ...b, amount: budget.amount } : b));
+    }
   };
   
-  const addGoal = (goal: Omit<Goal, 'id' | 'currentAmount'>) => {
-    setGoals(prev => [...prev, { ...goal, id: new Date().toISOString(), currentAmount: 0 }]);
+  const addGoal = async (goal: Omit<Goal, 'id' | 'currentAmount'>) => {
+    if (!user) return;
+    const docRef = await addDoc(collection(db, 'goals'), { ...goal, currentAmount: 0, userId: user.uid});
+    setGoals(prev => [...prev, { ...goal, id: docRef.id, currentAmount: 0 }]);
   };
 
-  const addContribution = (goalId: string, amount: number) => {
-    setGoals(goals.map(g => g.id === goalId ? { ...g, currentAmount: g.currentAmount + amount } : g));
+  const addContribution = async (goalId: string, amount: number) => {
+    const goal = goals.find(g => g.id === goalId);
+    if(goal) {
+      const goalRef = doc(db, 'goals', goalId);
+      const newCurrentAmount = goal.currentAmount + amount;
+      await updateDoc(goalRef, { currentAmount: newCurrentAmount });
+      setGoals(goals.map(g => g.id === goalId ? { ...g, currentAmount: newCurrentAmount } : g));
+    }
   };
 
   const getSpentAmount = (category: ExpenseCategory) => {
@@ -120,11 +167,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     totalIncome,
     totalExpenses,
     totalSavings,
+    loading,
   };
-
-  if (!isMounted) {
-    return null;
-  }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };

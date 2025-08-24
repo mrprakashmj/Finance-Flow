@@ -1,3 +1,4 @@
+
 export type ExpenseCategory = "Food" | "Transport" | "Utilities" | "Entertainment" | "Fuel" | "Other";
 
 export const expenseCategories: ExpenseCategory[] = ["Food", "Transport", "Utilities", "Entertainment", "Fuel", "Other"];
@@ -8,6 +9,7 @@ export interface Expense {
   amount: number;
   category: ExpenseCategory;
   date: string;
+  userId?: string;
 }
 
 export interface Income {
@@ -15,12 +17,14 @@ export interface Income {
   name: string;
   amount: number;
   date: string;
+  userId?: string;
 }
 
 export interface Budget {
   id: string;
   category: ExpenseCategory;
   amount: number;
+  userId?: string;
 }
 
 export interface Goal {
@@ -29,4 +33,5 @@ export interface Goal {
   targetAmount: number;
   currentAmount: number;
   deadline: string;
+  userId?: string;
 }
