@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
+import AppHeader from '@/components/AppHeader';
 
 export default function AppLayout({
   children,
@@ -37,6 +38,7 @@ export default function AppLayout({
         <div className="flex min-h-screen w-full bg-background text-foreground">
           <AppSidebar />
           <SidebarInset>
+            <AppHeader />
             <div className="w-full p-4 sm:p-6 md:p-8">
               {children}
             </div>

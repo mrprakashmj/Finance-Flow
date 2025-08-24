@@ -19,11 +19,8 @@ import {
   Target,
   Bot,
   Landmark,
-  LogOut,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useAuth } from '@/context/AuthContext';
-import { Button } from './ui/button';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -36,7 +33,6 @@ const menuItems = [
 
 export default function AppSidebar() {
   const pathname = usePathname();
-  const { logout } = useAuth();
 
   return (
     <Sidebar>
@@ -62,12 +58,6 @@ export default function AppSidebar() {
           ))}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter>
-        <Button variant="ghost" onClick={logout} className="w-full justify-start">
-          <LogOut />
-          <span>Logout</span>
-        </Button>
-      </SidebarFooter>
     </Sidebar>
   );
 }
