@@ -7,6 +7,7 @@ import { expenseCategories } from '@/lib/types';
 interface AppContextType {
   expenses: Expense[];
   addExpense: (expense: Omit<Expense, 'id'>) => void;
+  deleteExpense: (id: string) => void;
   incomes: Income[];
   addIncome: (income: Omit<Income, 'id'>) => void;
   deleteIncome: (id: string) => void;
@@ -63,6 +64,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     setExpenses(prev => [...prev, { ...expense, id: new Date().toISOString() }]);
   };
 
+  const deleteExpense = (id: string) => {
+    setExpenses(prev => prev.filter(expense => expense.id !== id));
+  };
+
   const addIncome = (income: Omit<Income, 'id'>) => {
     setIncomes(prev => [...prev, { ...income, id: new Date().toISOString() }]);
   };
@@ -102,6 +107,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const value = {
     expenses,
     addExpense,
+    deleteExpense,
     incomes,
     addIncome,
     deleteIncome,
