@@ -1,6 +1,6 @@
-export type ExpenseCategory = "Food" | "Transport" | "Utilities" | "Entertainment" | "Other";
+export type ExpenseCategory = "Food" | "Transport" | "Utilities" | "Entertainment" | "Fuel" | "Other";
 
-export const expenseCategories: ExpenseCategory[] = ["Food", "Transport", "Utilities", "Entertainment", "Other"];
+export const expenseCategories: ExpenseCategory[] = ["Food", "Transport", "Utilities", "Entertainment", "Fuel", "Other"];
 
 export interface Expense {
   id: string;
