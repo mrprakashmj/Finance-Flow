@@ -9,6 +9,7 @@ interface AppContextType {
   addExpense: (expense: Omit<Expense, 'id'>) => void;
   incomes: Income[];
   addIncome: (income: Omit<Income, 'id'>) => void;
+  deleteIncome: (id: string) => void;
   budgets: Budget[];
   setBudget: (budget: Omit<Budget, 'id'>) => void;
   goals: Goal[];
@@ -66,6 +67,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     setIncomes(prev => [...prev, { ...income, id: new Date().toISOString() }]);
   };
 
+  const deleteIncome = (id: string) => {
+    setIncomes(prev => prev.filter(income => income.id !== id));
+  };
+
   const setBudget = (budget: Omit<Budget, 'id'>) => {
     setBudgets(prev => {
         const existing = prev.find(b => b.category === budget.category);
@@ -99,6 +104,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     addExpense,
     incomes,
     addIncome,
+    deleteIncome,
     budgets,
     setBudget,
     goals,

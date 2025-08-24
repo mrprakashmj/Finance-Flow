@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Trash2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { useApp } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,17 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const incomeSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -45,7 +56,7 @@ const incomeSchema = z.object({
 type IncomeFormValues = z.infer<typeof incomeSchema>;
 
 export default function IncomePage() {
-  const { incomes, addIncome } = useApp();
+  const { incomes, addIncome, deleteIncome } = useApp();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
 
@@ -63,6 +74,11 @@ export default function IncomePage() {
     toast({ title: "Income Added", description: `${data.name} has been added to your income.` });
     form.reset();
     setIsDialogOpen(false);
+  };
+  
+  const handleDelete = (id: string, name: string) => {
+    deleteIncome(id);
+    toast({ title: "Income Deleted", description: `Income source "${name}" has been deleted.` });
   };
 
   return (
@@ -134,6 +150,7 @@ export default function IncomePage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="w-[80px] text-center">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -143,11 +160,35 @@ export default function IncomePage() {
                     <TableCell className="font-medium">{income.name}</TableCell>
                     <TableCell>{new Date(income.date).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">{formatCurrency(income.amount)}</TableCell>
+                    <TableCell className="text-center">
+                       <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                           <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                              <Trash2 className="h-4 w-4" />
+                           </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete your
+                              income entry for "{income.name}".
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(income.id, income.name)}>
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={3} className="h-24 text-center">
+                  <TableCell colSpan={4} className="h-24 text-center">
                     No income yet.
                   </TableCell>
                 </TableRow>
