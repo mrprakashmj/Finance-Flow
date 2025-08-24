@@ -3,7 +3,7 @@
 import PageHeader from "@/components/PageHeader";
 import SummaryCard from "@/components/SummaryCard";
 import ExpensesPieChart from "@/components/charts/ExpensesPieChart";
-import IncomeExpenseBarChart from "@/components/charts/IncomeExpenseBarChart";
+import IncomeExpensePieChart from "@/components/charts/IncomeExpensePieChart";
 import SavingsProgressList from "@/components/charts/SavingsProgressList";
 import { useApp } from "@/context/AppContext";
 import { ArrowDownCircle, ArrowUpCircle, Banknote, Scale } from "lucide-react";
@@ -24,7 +24,7 @@ export default function DashboardPage() {
 
             <div className="grid gap-8 md:grid-cols-2">
                 <ExpensesPieChart />
-                <IncomeExpenseBarChart />
+                <IncomeExpensePieChart />
             </div>
 
             <div className="mt-8">
