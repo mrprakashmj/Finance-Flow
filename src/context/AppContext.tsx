@@ -121,15 +121,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     const existingBudget = budgets.find(b => b.category === budget.category);
     if (existingBudget) {
-      const budgetRef = doc(db, 'budgets', existingBudget.id);
-      await updateDoc(budgetRef, { amount: budget.amount });
-      setBudgets(prev => prev.map(b => b.id === existingBudget.id ? { ...b, amount: budget.amount } : b));
+        const budgetRef = doc(db, 'budgets', existingBudget.id);
+        await updateDoc(budgetRef, { amount: budget.amount });
+        setBudgets(prev => prev.map(b => b.id === existingBudget.id ? { ...existingBudget, amount: budget.amount } : b));
     } else {
-      // If budget for category doesn't exist, create it
-      const docRef = await addDoc(collection(db, 'budgets'), { ...budget, userId: user.uid });
-      setBudgets(prev => [...prev, { ...budget, id: docRef.id }]);
+        const docRef = await addDoc(collection(db, 'budgets'), { ...budget, userId: user.uid });
+        setBudgets(prev => [...prev, { ...budget, id: docRef.id }]);
     }
-  };
+};
   
   const addGoal = async (goal: Omit<Goal, 'id' | 'currentAmount'>) => {
     if (!user) return;
