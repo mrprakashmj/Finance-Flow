@@ -61,21 +61,23 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const budgetsQuery = query(collection(db, 'budgets'), where('userId', '==', user.uid));
       const budgetsSnapshot = await getDocs(budgetsQuery);
       let userBudgets = budgetsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Budget));
+      
+      // Ensure all expense categories have a budget entry
+      const categoriesInBudgets = userBudgets.map(b => b.category);
+      const missingCategories = expenseCategories.filter(cat => !categoriesInBudgets.includes(cat));
 
-      if (userBudgets.length === 0) {
-        // Create default budgets if none exist
-        const defaultBudgets: Omit<Budget, 'id'>[] = expenseCategories.map(cat => ({ 
-          category: cat, 
+      if (missingCategories.length > 0) {
+        const newBudgetPromises = missingCategories.map(cat => addDoc(collection(db, 'budgets'), {
+          category: cat,
           amount: 0,
-          userId: user.uid
+          userId: user.uid,
         }));
-        const budgetPromises = defaultBudgets.map(b => addDoc(collection(db, 'budgets'), b));
-        await Promise.all(budgetPromises);
+        await Promise.all(newBudgetPromises);
         const newBudgetsSnapshot = await getDocs(budgetsQuery);
         userBudgets = newBudgetsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Budget));
       }
+      
       setBudgets(userBudgets);
-
 
       const goalsQuery = query(collection(db, 'goals'), where('userId', '==', user.uid));
       const goalsSnapshot = await getDocs(goalsQuery);
@@ -122,6 +124,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const budgetRef = doc(db, 'budgets', existingBudget.id);
       await updateDoc(budgetRef, { amount: budget.amount });
       setBudgets(prev => prev.map(b => b.id === existingBudget.id ? { ...b, amount: budget.amount } : b));
+    } else {
+      // If budget for category doesn't exist, create it
+      const docRef = await addDoc(collection(db, 'budgets'), { ...budget, userId: user.uid });
+      setBudgets(prev => [...prev, { ...budget, id: docRef.id }]);
     }
   };
   
