@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { useApp } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
@@ -59,6 +59,7 @@ type IncomeFormValues = z.infer<typeof incomeSchema>;
 export default function IncomePage() {
   const { incomes, addIncome, deleteIncome } = useApp();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<IncomeFormValues>({
@@ -71,10 +72,18 @@ export default function IncomePage() {
   });
 
   const onSubmit: SubmitHandler<IncomeFormValues> = async (data) => {
-    await addIncome(data);
-    toast({ title: "Income Added", description: `${data.name} has been added to your income.` });
-    form.reset();
-    setIsDialogOpen(false);
+    setIsSubmitting(true);
+    try {
+        await addIncome(data);
+        toast({ title: "Income Added", description: `${data.name} has been added to your income.` });
+        form.reset();
+        setIsDialogOpen(false);
+    } catch (error) {
+        console.error("Failed to add income:", error);
+        toast({ variant: "destructive", title: "Error", description: "Failed to add income."});
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   const handleDelete = (id: string, name: string) => {
@@ -136,7 +145,10 @@ export default function IncomePage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit">Add Income</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Add Income
+                </Button>
               </form>
             </Form>
           </DialogContent>
