@@ -1,31 +1,29 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Allow users to query their own data and perform CRUD operations on individual documents.
-    match /expenses/{document=**} {
-      allow get, update, delete: if request.auth.uid == resource.data.userId;
-      allow create: if request.auth.uid == request.resource.data.userId;
-      allow list: if request.auth.uid == request.query.filters[0].value;
+    
+    // Expenses Collection
+    match /expenses/{expenseId} {
+      allow read, delete, update: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/expenses/$(expenseId)).data.userId;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+    }
+    
+    // Incomes Collection
+    match /incomes/{incomeId} {
+      allow read, delete, update: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/incomes/$(incomeId)).data.userId;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
     }
 
-    match /incomes/{document=**} {
-      allow get, update, delete: if request.auth.uid == resource.data.userId;
-      allow create: if request.auth.uid == request.resource.data.userId;
-      allow list: if request.auth.uid == request.query.filters[0].value;
+    // Budgets Collection
+    match /budgets/{budgetId} {
+      allow read, delete, update: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/budgets/$(budgetId)).data.userId;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
     }
 
-    match /budgets/{document=**} {
-      allow get, update, delete: if request.auth.uid == resource.data.userId;
-      allow create: if request.auth.uid == request.resource.data.userId;
-      allow list: if request.auth.uid == request.query.filters[0].value;
-    }
-
-    match /goals/{document=**} {
-      allow get, update, delete: if request.auth.uid == resource.data.userId;
-      allow create: if request.auth.uid == request.resource.data.userId;
-      allow list: if request.auth.uid == request.query.filters[0].value;
+    // Goals Collection
+    match /goals/{goalId} {
+       allow read, delete, update: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/goals/$(goalId)).data.userId;
+       allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
     }
   }
 }
