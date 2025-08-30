@@ -78,9 +78,13 @@ export default function IncomePage() {
         toast({ title: "Income Added", description: `${data.name} has been added to your income.` });
         form.reset();
         setIsDialogOpen(false);
-    } catch (error) {
+    } catch (error: any) {
         console.error("Failed to add income:", error);
-        toast({ variant: "destructive", title: "Error", description: "Failed to add income."});
+        toast({ 
+          variant: "destructive", 
+          title: "Error adding income", 
+          description: error.message || "An unexpected error occurred." 
+        });
     } finally {
         setIsSubmitting(false);
     }
