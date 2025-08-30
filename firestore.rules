@@ -1,19 +1,31 @@
-
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Grant read/write access to a user's own documents in each collection
-    match /expenses/{documentId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+
+    // Allow users to query their own data and perform CRUD operations on individual documents.
+    match /expenses/{document=**} {
+      allow get, update, delete: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow list: if request.auth.uid == request.query.filters[0].value;
     }
-    match /incomes/{documentId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+
+    match /incomes/{document=**} {
+      allow get, update, delete: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow list: if request.auth.uid == request.query.filters[0].value;
     }
-    match /budgets/{documentId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+
+    match /budgets/{document=**} {
+      allow get, update, delete: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow list: if request.auth.uid == request.query.filters[0].value;
     }
-    match /goals/{documentId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+
+    match /goals/{document=**} {
+      allow get, update, delete: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow list: if request.auth.uid == request.query.filters[0].value;
     }
   }
 }
