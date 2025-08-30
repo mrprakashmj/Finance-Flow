@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -69,8 +70,8 @@ export default function IncomePage() {
     },
   });
 
-  const onSubmit: SubmitHandler<IncomeFormValues> = (data) => {
-    addIncome(data);
+  const onSubmit: SubmitHandler<IncomeFormValues> = async (data) => {
+    await addIncome(data);
     toast({ title: "Income Added", description: `${data.name} has been added to your income.` });
     form.reset();
     setIsDialogOpen(false);
